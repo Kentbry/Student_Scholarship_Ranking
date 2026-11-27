@@ -88,7 +88,7 @@ public class ScholarshipFrame extends javax.swing.JFrame {
         AwardHighestbtn1.setBackground(new java.awt.Color(204, 204, 255));
         AwardHighestbtn1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         AwardHighestbtn1.setForeground(new java.awt.Color(0, 0, 0));
-        AwardHighestbtn1.setText("Award Highest");
+        AwardHighestbtn1.setText("Award");
         AwardHighestbtn1.addActionListener(this::AwardHighestbtn1ActionPerformed);
 
         OpenSearchbtn1.setBackground(new java.awt.Color(204, 204, 255));
@@ -212,7 +212,7 @@ public class ScholarshipFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_Registerbtn1ActionPerformed
 
     private void AwardHighestbtn1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_AwardHighestbtn1ActionPerformed
-        awardHighest();
+        award();
     }//GEN-LAST:event_AwardHighestbtn1ActionPerformed
     private void clearFields() {
         StudentIdfeild1.setText("");
@@ -281,93 +281,85 @@ public class ScholarshipFrame extends javax.swing.JFrame {
 
     private void refreshApplicants() {
 
-        Applicantstext1.setText("");
+    Applicantstext1.setText("");
 
-        if (ApplicantData.count == 0) {
-            Applicantstext1.setText("No applicants registered.");
-            return;
-        }
-
-        for (int i = 0; i < ApplicantData.count; i++) {
-
-            Applicantstext1.append(
-                    "Student ID: " + ApplicantData.studentID[i] + "\n"
-                    + "Name: " + ApplicantData.studentName[i] + "\n"
-                    + "Score: " + ApplicantData.studentScore[i] + "\n"
-                    + "Status: "
-                    + (ApplicantData.awarded[i] ? "Awarded" : "Not Awarded")
-                    + "\n-----------------------------\n"
-            );
-        }
+    if (ApplicantData.count == 0) {
+        Applicantstext1.setText("No applicants registered.");
+        return;
     }
+
+    for (int i = 0; i < ApplicantData.count; i++) {
+
+        // Keep the awarded flag in sync with the score
+        ApplicantData.awarded[i] = ApplicantData.studentScore[i] >= MIN_SCORE_FOR_AWARD;
+
+        Applicantstext1.append(
+                "Student ID: " + ApplicantData.studentID[i] + "\n"
+                + "Name: " + ApplicantData.studentName[i] + "\n"
+                + "Score: " + ApplicantData.studentScore[i] + "\n"
+                + "Status: " + getStatus(i)
+                + "\n-----------------------------\n"
+        );
+    }
+}
+
+    private static final double MIN_SCORE_FOR_AWARD = 75;
 
     private void showHighestRanked() {
 
-    int highest = ApplicantData.findHighestRanked();
+        int highest = ApplicantData.findHighestRanked();
 
-    if (highest == -1) {
+        if (highest == -1) {
+            javax.swing.JOptionPane.showMessageDialog(
+                    this, "No applicants registered.");
+            return;
+        }
+
+        double highestScore = ApplicantData.studentScore[highest];
+
+        String message = "Highest Ranked Applicant(s)\n\n";
+
+        for (int i = 0; i < ApplicantData.count; i++) {
+
+            if (ApplicantData.studentScore[i] == highestScore) {
+
+                message += "Student ID: " + ApplicantData.studentID[i] + "\n"
+                        + "Name: " + ApplicantData.studentName[i] + "\n"
+                        + "Score: " + ApplicantData.studentScore[i] + "\n"
+                        + "Eligibility: "
+                        + (ApplicantData.studentScore[i] >= MIN_SCORE_FOR_AWARD
+                                ? "Eligible for scholarship"
+                                : "Failed (score below 75))")
+                        + "\n-----------------------------\n";
+            }
+        }
+
+        javax.swing.JOptionPane.showMessageDialog(this, message);
+    }
+
+    private final java.util.Set<String> processedIds = new java.util.HashSet<>();
+    
+    private String getStatus(int i) {
+    if (!processedIds.contains(ApplicantData.studentID[i])) {
+        return "Pending";
+    }
+    return ApplicantData.studentScore[i] >= MIN_SCORE_FOR_AWARD
+            ? "Passed"
+            : "Failed";
+}
+
+    private void award() {
+
+    if (ApplicantData.count == 0) {
         javax.swing.JOptionPane.showMessageDialog(
                 this, "No applicants registered.");
         return;
     }
 
-    double highestScore = ApplicantData.studentScore[highest];
-
-    String message = "Highest Ranked Applicant(s)\n\n";
-
     for (int i = 0; i < ApplicantData.count; i++) {
-
-        if (ApplicantData.studentScore[i] == highestScore) {
-
-            message += "Student ID: " + ApplicantData.studentID[i] + "\n"
-                    + "Name: " + ApplicantData.studentName[i] + "\n"
-                    + "Score: " + ApplicantData.studentScore[i] + "\n"
-                    + "-----------------------------\n";
-        }
+        processedIds.add(ApplicantData.studentID[i]);
+        ApplicantData.awarded[i] = ApplicantData.studentScore[i] >= MIN_SCORE_FOR_AWARD;
     }
-
-    javax.swing.JOptionPane.showMessageDialog(
-            this,
-            message
-    );
-}
-
-    private void awardHighest() {
-
-    int highest = ApplicantData.findHighestRanked();
-
-    if (highest == -1) {
-        javax.swing.JOptionPane.showMessageDialog(
-                this,
-                "No applicants registered."
-        );
-        return;
-    }
-
-    for (int i = 0; i < ApplicantData.count; i++) {
-        ApplicantData.awarded[i] = false;
-    }
-
-    double highestScore = ApplicantData.studentScore[highest];
-
-    String message = "Scholarship Awarded!\n\n";
-
-    for (int i = 0; i < ApplicantData.count; i++) {
-
-        if (ApplicantData.studentScore[i] == highestScore) {
-
-            ApplicantData.awarded[i] = true;
-
-            message += "Student: " + ApplicantData.studentName[i] + "\n"
-                    + "Student ID: " + ApplicantData.studentID[i] + "\n"
-                    + "Score: " + ApplicantData.studentScore[i] + "\n\n";
-        }
-    }
-
-    javax.swing.JOptionPane.showMessageDialog(
-            this,
-            message
-    );
 
     refreshApplicants();
 }
